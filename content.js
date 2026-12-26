@@ -39,6 +39,81 @@
         win.document.head.appendChild(own);
     };
 
+    // PiPの中での操作をYouTubeに届ける。
+    // YouTubeはシークバーを押したあとの「動かす・離す」を元のページで待っているため、
+    // PiPの中で指を離しても届かず、シーク中のまま再生が止まってしまう。
+    // そこで押している間だけ、PiPで起きた動き・離しを元のページにも送る。
+    const PRESS_EVENTS = ['pointerdown', 'mousedown', 'touchstart'];
+    const DRAG_EVENTS = ['pointermove', 'mousemove', 'touchmove'];
+    const RELEASE_EVENTS = ['pointerup', 'pointercancel', 'mouseup', 'touchend', 'touchcancel'];
+    const PROGRESS_BAR = '.ytp-progress-bar-container, .ytp-progress-bar';
+
+    const copyEvent = (e) => {
+        if (e.type.startsWith('touch')) {
+            return new TouchEvent(e.type, {
+                bubbles: true,
+                cancelable: true,
+                touches: Array.from(e.touches),
+                targetTouches: Array.from(e.targetTouches),
+                changedTouches: Array.from(e.changedTouches),
+            });
+        }
+        const Ctor = e.type.startsWith('pointer') ? PointerEvent : MouseEvent;
+        return new Ctor(e.type, e);
+    };
+
+    const forward = (e) => {
+        try {
+            document.dispatchEvent(copyEvent(e));
+        } catch (err) {
+            console.warn('[YouTube Document PiP] 操作を元のページへ送れませんでした', err);
+        }
+    };
+
+    const getVideo = () => player && player.querySelector('video');
+
+    const setupPipBridge = (win) => {
+        const pipDoc = win.document;
+        // pointer・mouse・touch はそれぞれ別に届くので、押している状態も別々に持つ
+        const pressing = { pointer: false, mouse: false, touch: false };
+        const kindOf = (e) => (e.type.startsWith('pointer') ? 'pointer' : e.type.startsWith('touch') ? 'touch' : 'mouse');
+        let resumeAfterSeek = false;
+
+        const onPress = (e) => {
+            const kind = kindOf(e);
+            pressing[kind] = true;
+            // シークバーを押した時点で再生中だったかを覚えておく
+            if (kind !== 'mouse') {
+                const onBar = e.target && e.target.closest && e.target.closest(PROGRESS_BAR);
+                const video = getVideo();
+                resumeAfterSeek = Boolean(onBar && video && !video.paused);
+            }
+        };
+        const onDrag = (e) => {
+            if (pressing[kindOf(e)]) forward(e);
+        };
+        const onRelease = (e) => {
+            const kind = kindOf(e);
+            if (!pressing[kind]) return;
+            pressing[kind] = false;
+            forward(e);
+            if (kind !== 'mouse' && resumeAfterSeek) {
+                resumeAfterSeek = false;
+                // 念のため、シーク前に再生していたのに止まったままなら再生し直す
+                win.setTimeout(() => {
+                    const video = getVideo();
+                    if (!video || !video.paused || video.ended) return;
+                    if (typeof player.playVideo === 'function') player.playVideo();
+                    else video.play().catch(() => {});
+                }, 400);
+            }
+        };
+
+        PRESS_EVENTS.forEach((t) => pipDoc.addEventListener(t, onPress, true));
+        DRAG_EVENTS.forEach((t) => pipDoc.addEventListener(t, onDrag, true));
+        RELEASE_EVENTS.forEach((t) => pipDoc.addEventListener(t, onRelease, true));
+    };
+
     // プレーヤーを戻す先を探す。仮の箱が消えていたらYouTubeのプレーヤー枠へ戻す
     const findReturnSpot = () => {
         if (placeholder && placeholder.isConnected) return { replace: placeholder };
@@ -132,6 +207,8 @@
             };
             win.addEventListener('resize', fit);
             fit();
+
+            setupPipBridge(win);
         } catch (e) {
             console.warn('[YouTube Document PiP] PiPウィンドウを開けませんでした', e);
             if (pipWindow) {
