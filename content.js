@@ -221,6 +221,31 @@
         }
     };
 
+    // PiPのアイコン（大きな枠の右下に小さな画面）。
+    // YouTubeは文字列からのHTML作成を禁止しているので、要素を1つずつ作る
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const createPipIcon = () => {
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('width', '24');
+        svg.setAttribute('height', '24');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.style.display = 'block';
+        const frame = document.createElementNS(SVG_NS, 'path');
+        frame.setAttribute('d', 'M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v10h16V7H4z');
+        frame.setAttribute('fill', 'currentColor');
+        frame.setAttribute('fill-rule', 'evenodd');
+        const inner = document.createElementNS(SVG_NS, 'rect');
+        inner.setAttribute('x', '11');
+        inner.setAttribute('y', '11');
+        inner.setAttribute('width', '7');
+        inner.setAttribute('height', '4.5');
+        inner.setAttribute('rx', '0.5');
+        inner.setAttribute('fill', 'currentColor');
+        svg.append(frame, inner);
+        return svg;
+    };
+
     // プレーヤーのコントロール右側にボタンを追加する
     const addButton = () => {
         const controls = document.querySelector('.ytp-right-controls');
@@ -229,8 +254,11 @@
         const btn = document.createElement('button');
         btn.className = `ytp-button ${BTN_CLASS}`;
         btn.title = 'ピクチャーインピクチャー（操作ボタン付き）';
-        btn.textContent = '⧉';
-        btn.style.cssText = 'font-size:18px;line-height:1;opacity:.9;';
+        btn.setAttribute('aria-label', btn.title);
+        // 文字の記号だと上に寄ってしまうので、アイコンを図形で描き、ボタンの中央に置く
+        btn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;'
+            + 'padding:0;vertical-align:top;opacity:.9;';
+        btn.append(createPipIcon());
         btn.addEventListener('click', openPip);
         controls.prepend(btn);
     };
