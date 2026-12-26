@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "YouTube Document PiP",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "YouTubeのプレーヤーごとPiPウィンドウに表示し、広告のスキップボタンをPiP上で押せるようにします",
     "content_scripts": [
         {
