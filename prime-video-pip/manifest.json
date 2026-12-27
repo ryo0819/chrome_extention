@@ -1,0 +1,21 @@
+{
+    "manifest_version": 3,
+    "name": "Prime Video 字幕付きPiP",
+    "version": "1.0.0",
+    "description": "Prime Videoの映像を字幕ごとピクチャーインピクチャーで表示します。外部との通信はしません",
+    "content_scripts": [
+        {
+            "matches": [
+                "https://www.amazon.co.jp/gp/video/*",
+                "https://www.amazon.co.jp/*/gp/video/*",
+                "https://www.amazon.co.jp/dp/*",
+                "https://www.amazon.co.jp/*/dp/*",
+                "https://www.primevideo.com/*"
+            ],
+            "js": [
+                "content.js"
+            ],
+            "run_at": "document_idle"
+        }
+    ]
+}
